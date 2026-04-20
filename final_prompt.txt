@@ -1,0 +1,62 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: marshmallow-code/marshmallow
+- Local repo: /tmp/bugbash_feature-marshmallow-load_benchmark_timestamps-error_handling-65478a23_claude-opus-4.6_2s73_cmw/repo  (read & edit files here)
+- Docker container: bugbash-f2317d87  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Negative timestamps now accepted by DateTime field (timestamp format)
+
+Hi there,
+
+I just upgraded marshmallow to the latest version and noticed something weird with date/time validation. I have a schema that uses the timestamp format for datetime fields, and previously when users submitted negative numbers (like -1 or -100), the library would correctly reject those as invalid datetime values. Now it seems to just silently accept them and converts them to some date in the 1960s or whatever.
+
+This is a problem for our API because we rely on marshmallow to catch obviously bad timestamp inputs. Negative timestamps shouldn't be valid in our use case - we're dealing with event logs that only go back to the 2000s. Our frontend sometimes sends -1 as a sentinel value meaning "no date selected" and we were counting on the validation to catch that.
+
+I'm not sure what changed - maybe something with how Python handles datetime conversion under the hood? Or maybe a dependency update changed the behavior? I'm on Python 3.10 on Ubuntu if that matters.
+
+The basic setup is something like:
+```python
+from marshmallow import Schema, fields
+
+class EventSchema(Schema):
+    timestamp = fields.DateTime(format='timestamp')
+
+schema = EventSchema()
+result = schema.load({'timestamp': -1})  # This used to fail, now it returns a date in 1969
+```
+
+Expected: validation error saying the datetime is not valid
+Actual: silently returns a datetime object from before 1970
+
+Is this an intentional change? If so, is there a way to opt back into the old behavior? Our downstream systems are getting confused by these pre-1970 dates showing up.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-f2317d87 bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-marshmallow-load_benchmark_timestamps-error_handling-65478a23_claude-opus-4.6_2s73_cmw/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-f2317d87 bash -c "cd /repo && python3 -m pytest tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timestamp_field_deserialization[-1-timestamp] tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timestamp_field_deserialization[-1-timestamp_ms] tests/test_utils.py::test_from_timestamp_with_negative_value -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-marshmallow-load_benchmark_timestamps-error_handling-65478a23_claude-opus-4.6_2s73_cmw/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-marshmallow-load_benchmark_timestamps-error_handling-65478a23_claude-opus-4.6_2s73_cmw/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-f2317d87 bash -c "cd /repo && python3 -m pytest tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timestamp_field_deserialization[-1-timestamp] tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timestamp_field_deserialization[-1-timestamp_ms] tests/test_utils.py::test_from_timestamp_with_negative_value -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-marshmallow-load_benchmark_timestamps-error_handling-65478a23_claude-opus-4.6_2s73_cmw/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
